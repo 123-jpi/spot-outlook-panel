@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>现货观察</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./">现货观察</a>
+    <nav aria-label="页面导航"><a href="#candidates">行情</a><a href="#settings">持仓设置</a></nav>
+  </header>
+  <main>
+    <section class="panel" id="connection">
+      <h2>连接你的私有仓库</h2>
+      <form id="github-login">
+        <div class="fields">
+          <label>GitHub 仓库<input name="repository" placeholder="账号/spot-outlook" autocomplete="off" required></label>
+          <label>GitHub 细粒度令牌<input name="token" type="password" autocomplete="off" required></label>
+        </div>
+        <p>令牌仅用于本次打开的页面，数据直接从私有仓库读取。请在自己发布的页面使用。</p>
+        <button type="submit">连接仓库</button><output id="connection-status" aria-live="polite"></output>
+      </form>
+    </section>
+    <section class="hero" aria-labelledby="headline">
+      <div class="hero-top"><span>长期现货 · Gemini 审核</span><span id="status" role="status" aria-live="polite">等待连接</span></div>
+      <h1 id="headline">等待行情报告</h1>
+      <p id="reason">首轮审核结果将在这里显示。</p>
+      <div class="facts" id="facts"></div>
+    </section>
+    <div class="grid">
+      <section class="panel"><h2>持仓净值</h2><p id="holding">尚未登记持仓</p></section>
+      <section class="panel">
+        <h2>运行与推送</h2><p id="usage">正在读取用量</p><p id="delivery"></p>
+        <div class="manual"><button type="button" id="analyze" disabled>立即分析</button>
+          <output id="manual-status" role="status" aria-live="polite"></output>
+          <a id="manual-run" hidden>查看 GitHub 运行</a>
+        </div>
+      </section>
+    </div>
+    <section class="panel" id="candidates">
+      <h2>候选走势</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">币种</th><th scope="col">30 天</th><th scope="col">90 天</th><th scope="col">历史净收益情景</th><th scope="col">最大回撤</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p id="coverage"></p>
+    </section>
+    <section class="panel" id="news">
+      <h2>新闻与新币</h2><p id="macro"></p><p id="new-listings"></p><ul id="sources"></ul>
+    </section>
+    <section class="panel">
+      <h2>历史审核</h2>
+      <label for="history">选择轮次</label>
+      <select id="history"><option value="">最新一轮</option></select>
+    </section>
+    <section class="panel" id="settings">
+      <h2>持仓设置</h2>
+      <form id="preferences">
+        <div class="fields">
+          <label>计划投入（USDT）<input name="allocation" type="number" min="1" max="49.99" step="0.01" required></label>
+          <label>比较期限（天）<input name="horizon" type="number" min="30" max="180" required></label>
+          <label>收益提醒（%）<input name="profit" type="number" min="0.1" max="100" step="0.1" required></label>
+          <label>亏损提醒（%）<input name="loss" type="number" min="0.1" max="99" step="0.1" required></label>
+          <label>亏损金额（USDT，可选）<input name="lossAmount" type="number" min="0.01" max="49.99" step="0.01"></label>
+          <label>单边估算手续费（%）<input name="sellFee" type="number" min="0" max="5" step="0.01" required></label>
+          <label>每日微信上限<select name="dailyLimit"><option>3</option><option>4</option><option>5</option></select></label>
+        </div>
+        <fieldset>
+          <legend>实际持仓</legend>
+          <p>只跟踪一笔活动持仓。增减仓后填剩余净数量和剩余成本，清仓后清空这三项。保存后，下轮按新数据分析。</p>
+          <div class="fields">
+            <label>币种代码<input name="asset" placeholder="BTC" pattern="[A-Za-z0-9]{2,18}"></label>
+            <label>剩余成本（USDT）<input name="cost" type="number" min="0.01" max="49.99" step="any"></label>
+            <label>净持有数量<input name="amount" type="number" min="0.000000000001" step="any"></label>
+          </div>
+        </fieldset>
+        <button disabled type="submit">保存设置</button><output id="saved" aria-live="polite"></output>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
