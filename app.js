@@ -23,7 +23,7 @@ function render(round, last) {
   const fresh = reviewed && round.at + 14 * 3_600_000 > Date.now();
   text('status', fresh ? '已审核' : reviewed ? '历史审核' : round ? '审核未完成' : '等待首轮');
   const outlook = review?.pick ? `首选 ${review.pick}` : review?.watchPick ? `观察 ${review.watchPick}` : '继续观望';
-  text('headline', fresh ? outlook : '暂无当前首选');
+  text('headline', fresh ? outlook : round && !reviewed && !last ? '本轮正式分析未完成' : '暂无当前首选');
   text('reason', fresh ? review.reason : round?.message || (review ? '以下为留档的判断。' : '首轮审核结果将在这里显示。'));
   const notes = report ? [
     `${fresh ? '本轮' : '历史'} · ${report.venue} · 比较期限 ${report.settings.horizon} 天 · 审核于 ${date(review.reviewedAt)}`,
@@ -70,8 +70,15 @@ async function load({ fillForm = true } = {}) {
   if (!viewing) render(data.latest, data.reviewed);
   text('usage', `本月预留 ${data.reserved} / 1,500 分钟 · 今日微信 ${data.deliveries.length} / ${data.settings.dailyLimit}`);
   const statuses = { accepted: '服务商已受理', pending: '等待结果', unknown: '送达未知', rejected: '服务商拒绝' };
-  text('delivery', data.deliveries.length ? data.deliveries.map((entry) => statuses[entry.status]).join(' · ') :
-    data.fixture?.state === 'reviewed' ? '上线验收报告已生成' : '今日暂无推送');
+  text('delivery', data.deliveries.length ? data.deliveries.map((entry) => statuses[entry.status]).join(' · ') : '今日暂无推送');
+  const fixture = data.fixture;
+  if (fixture) {
+    const review = fixture.review;
+    const result = fixture.state === 'reviewed' && review
+      ? `${review.model} 已审核 · ${review.holdingReason}`
+      : fixture.message || '审核未完成';
+    select('delivery').append(document.createElement('br'), `最近一次模拟持仓测试 · ${date(fixture.at)} · ${result}`);
+  }
   select('history').replaceChildren(new Option('最新一轮', ''),
     ...data.history.map((item) => new Option(`${date(item.at)} · ${item.pick || (item.reviewed ? '观望' : '审核未完成')}`, item.id)));
   if (!fillForm) {
