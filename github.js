@@ -1,3 +1,5 @@
+import { reconcileUsage } from './usage.js';
+
 const branch = 'outlook-data';
 const defaults = { allocation: 20, horizon: 90, profit: 2, loss: 10, lossAmount: null, sellFee: 0.1, dailyLimit: 4 };
 const beijingDay = () => new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
@@ -27,7 +29,8 @@ export async function connect(repository, token) {
   };
   const getState = async () => (await contents('outlook/state.json', branch)).data ?? { history: [], runs: {}, deliveries: [] };
   const readReport = async (entry) => entry ? (await contents(entry.path, branch)).data : null;
-  const used = (state) => state.month === new Date().toISOString().slice(0, 7) ? Object.keys(state.runs).length * 10 : 0;
+  const durationCache = new Map();
+  const usage = (state) => reconcileUsage(state.month === new Date().toISOString().slice(0, 7) ? state.runs : {}, gh, durationCache);
 
   async function getManual() {
     const id = localStorage.getItem(rememberKey);
@@ -54,7 +57,8 @@ export async function connect(repository, token) {
     if (active(pending)) return status(pending);
     const submitted = Number(localStorage.getItem(`${rememberKey}:time`));
     if (Date.now() - submitted < 30_000) return { configured: true, state: 'unknown', busy: true };
-    if (used(await getState()) + 10 > 1500) throw new Error('本月已没有足够的分析分钟');
+    const { minutes, reserved } = await usage(await getState());
+    if (minutes + reserved + 10 > 1500) throw new Error('本月已没有足够的分析分钟');
     localStorage.setItem(`${rememberKey}:time`, String(Date.now()));
     const result = await gh(`${prefix}/dispatches`, {
       method: 'POST', body: JSON.stringify({ ref: defaultBranch, inputs: { mode: 'analyze' }, return_run_details: true }),
@@ -77,11 +81,12 @@ export async function connect(repository, token) {
     if (path === 'dashboard') {
       const [state, config] = await Promise.all([getState(), contents('preferences.json')]);
       const [entry] = state.history;
-      const [latest, reviewed, fixture] = await Promise.all([
+      const [latest, reviewed, fixture, runtime] = await Promise.all([
         readReport(entry), entry?.reviewed ? null : readReport(state.history.find((row) => row.reviewed)), readReport(state.fixture),
+        usage(state),
       ]);
       return { settings: { ...defaults, ...config.data?.settings }, position: config.data?.position ?? null, revision: config.sha,
-        latest, reviewed: entry?.reviewed ? latest : reviewed, fixture, history: state.history, reserved: used(state),
+        latest, reviewed: entry?.reviewed ? latest : reviewed, fixture, history: state.history, runtime,
         deliveries: state.deliveries.filter((item) => item.day === beijingDay()) };
     }
     if (path === 'preferences') {

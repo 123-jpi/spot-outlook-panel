@@ -68,7 +68,9 @@ async function load({ fillForm = true } = {}) {
   data = await api('dashboard');
   const viewing = select('history').value;
   if (!viewing) render(data.latest, data.reviewed);
-  text('usage', `本月预留 ${data.reserved} / 1,500 分钟 · 今日微信 ${data.deliveries.length} / ${data.settings.dailyLimit}`);
+  const { seconds, minutes, reserved } = data.runtime;
+  const pending = reserved ? ` · 待核实作业预留 ${reserved} 分钟` : '';
+  text('usage', `本月已完成作业 ${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒 · 按作业取整约 ${minutes} 分钟${pending} · 月预算 1,500 分钟 · 今日微信 ${data.deliveries.length} / ${data.settings.dailyLimit}`);
   const statuses = { accepted: '服务商已受理', pending: '等待结果', unknown: '送达未知', rejected: '服务商拒绝' };
   text('delivery', data.deliveries.length ? data.deliveries.map((entry) => statuses[entry.status]).join(' · ') : '今日暂无推送');
   const fixture = data.fixture;
